@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+ content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+
+<title>Holographic Studio</title>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+
+<style>
+:root{
+ --bg:#070c14;
+ --panel:#101925;
+ --line:#243346;
+ --text:#e5eef8;
+ --muted:#8499b1;
+ --accent:#46e6df;
+ --blue:#6c9cff;
+ --danger:#ff7088;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{
+ margin:0;
+ background:var(--bg);
+ color:var(--text);
+ font-family:Tahoma,Arial,sans-serif;
+ overflow:hidden;
+ height:100dvh;
+ display:flex;
+ flex-direction:column;
+}
+button,input,select{
+ font:inherit;
+ color:inherit;
+ border:1px solid var(--line);
+ background:#162231;
+ border-radius:9px;
+ padding:10px;
+ min-height:42px;
+}
+button{
+ cursor:pointer;
+ transition:background .18s,border-color .18s;
+ touch-action:manipulation;
+}
+button:hover,button.active{
+ background:#153c43;
+ border-color:var(--accent);
+ color:var(--accent);
+}
+button:disabled{opacity:.4;cursor:default}
+.primary{
+ background:var(--accent);
+ color:#042124;
+ font-weight:bold;
+}
+.danger{color:var(--danger)}
+header{
+ display:flex;
+ align-items:center;
+ gap:8px;
+ padding:9px 12px;
+ border-bottom:1px solid var(--line);
+ background:#0c1420;
+ overflow-x:auto;
+ flex-shrink:0;
+}
+header>*{white-space:nowrap;flex-shrink:0}
+.brand{
+ color:var(--accent);
+ font-size:15px;
+ font-weight:bold;
+ letter-spacing:2px;
+ direction:ltr;
+ margin-inline-end:auto;
+}
+main{
+ display:flex;
+ flex:1;
+ min-height:0;
+ position:relative;
+}
+aside{
+ width:235px;
+ flex-shrink:0;
+ background:var(--panel);
+ overflow:auto;
+ padding:12px;
+ border-inline-end:1px solid var(--line);
+ scrollbar-width:thin;
+}
+#properties{
+ width:255px;
+ border-inline-start:1px solid var(--line);
+}
+h3{
+ font-size:14px;
+ margin:14px 0;
+ color:var(--accent);
+}
+small,.muted{
+ font-size:12px;
+ color:var(--muted);
+ line-height:1.7;
+}
+#library{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:7px;
+}
+#library button{
+ font-size:12px;
+ min-height:67px;
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:center;
+ gap:6px;
+}
+#library button b{font-size:22px}
+#search{width:100%;margin-bottom:10px}
+#viewport{
+ position:relative;
+ flex:1;
+ min-width:0;
+ overflow:hidden;
+ background:radial-gradient(ellipse at 50% 40%,#172a43,#070c14 76%);
+}
+#render{
+ width:100%;
+ height:100%;
+ display:block;
+ touch-action:none;
+ outline:none;
+}
+#overlay{
+ position:absolute;
+ inset:0;
+ width:100%;
+ height:100%;
+ pointer-events:none;
+}
+#camera{
+ position:absolute;
+ bottom:70px;
+ inset-inline-end:12px;
+ width:min(175px,30%);
+ border:1px solid #46e6df77;
+ border-radius:13px;
+ transform:scaleX(-1);
+ opacity:.86;
+ pointer-events:none;
+}
+#hud{
+ position:absolute;
+ top:14px;
+ inset-inline-start:14px;
+ pointer-events:none;
+ display:flex;
+ flex-direction:column;
+ gap:6px;
+}
+.badge{
+ display:block;
+ width:max-content;
+ max-width:100%;
+ background:#07111dd9;
+ border:1px solid #294051;
+ border-radius:20px;
+ padding:7px 12px;
+ font-size:12px;
+}
+#tracking{color:var(--accent)}
+#modebar{
+ display:flex;
+ position:absolute;
+ bottom:12px;
+ left:50%;
+ transform:translateX(-50%);
+ gap:6px;
+ padding:6px;
+ background:#0b1421dd;
+ backdrop-filter:blur(12px);
+ border:1px solid var(--line);
+ border-radius:14px;
+ max-width:96%;
+ overflow:auto;
+}
+#modebar button{white-space:nowrap}
+#toast{
+ position:absolute;
+ top:15%;
+ left:50%;
+ transform:translateX(-50%);
+ background:#122a38ed;
+ border:1px solid var(--accent);
+ padding:12px 20px;
+ border-radius:12px;
+ z-index:8;
+ max-width:90%;
+ pointer-events:none;
+}
+.row{
+ display:flex;
+ gap:6px;
+ align-items:center;
+ flex-wrap:wrap;
+ margin:8px 0;
+}
+.row>*{flex:1}
+.xyz{
+ display:grid;
+ grid-template-columns:repeat(3,1fr);
+ gap:5px;
+ direction:ltr;
+ margin:6px 0 12px;
+}
+.xyz input{
+ width:100%;
+ min-width:0;
+ padding:7px;
+ font-size:13px;
+}
+.xyz label{
+ font-size:11px;
+ color:var(--muted);
+}
+.xyz label:first-child{color:#ff8090}
+.xyz label:nth-child(2){color:#67dc98}
+.xyz label:last-child{color:#70aaff}
+#objects{
+ display:flex;
+ flex-direction:column;
+ gap:5px;
+ max-height:220px;
+ overflow:auto;
+}
+#objects button{
+ text-align:start;
+ min-height:38px;
+ overflow-wrap:anywhere;
+}
+section{
+ padding-bottom:12px;
+ border-bottom:1px solid var(--line);
+ margin-bottom:12px;
+}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=color]{width:100%;padding:3px}
+input[type=checkbox]{accent-color:var(--accent);min-height:16px}
+footer{
+ display:flex;
+ gap:16px;
+ padding:7px 14px;
+ background:#0b121c;
+ border-top:1px solid var(--line);
+ color:var(--muted);
+ font-size:11px;
+ overflow:auto;
+ white-space:nowrap;
+}
+#saveState{margin-inline-start:auto}
+dialog{
+ background:var(--panel);
+ color:var(--text);
+ border:1px solid var(--line);
+ border-radius:16px;
+ max-width:min(620px,94vw);
+ max-height:85dvh;
+ overflow:auto;
+ line-height:1.8;
+}
+dialog::backdrop{background:#000a}
+#report{white-space:pre-wrap;direction:ltr;text-align:left}
+@media(max-width:1050px){
+ aside{
+  position:absolute;
+  z-index:6;
+  height:100%;
+  inset-inline-start:0;
+  box-shadow:0 0 35px #0008;
+ }
+ #properties{
+  inset-inline-start:auto;
+  inset-inline-end:0;
+ }
+ .brand{font-size:12px}
+}
+@media(max-width:650px){
+ header{padding:6px}
+ button{font-size:12px;padding:9px}
+ .brand{display:none}
+ #modebar{gap:3px}
+ footer{font-size:10px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div class="brand">◈ HOLO / STUDIO</div>
+
+ <button id="libToggle" data-i="library">المكتبة</button>
+ <button id="propToggle" data-i="properties">الخصائص</button>
+
+ <button id="startCam" class="primary" data-i="camera">تشغيل الكاميرا</button>
+ <button id="stopCam" data-i="stop" disabled>إيقاف</button>
+ <button id="calibrate" data-i="calibrate" disabled>معايرة</button>
+
+ <button id="save" data-i="save">حفظ</button>
+ <button id="open" data-i="open">فتح</button>
+ <button id="import" data-i="import">استيراد</button>
+ <button id="export">GLB ↓</button>
+
+ <button id="reset" class="danger" data-i="reset">إعادة الضبط</button>
+ <button id="test" data-i="test">فحص</button>
+ <button id="help">?</button>
+ <button id="lang">EN</button>
+</header>
+
+<main>
+
+ <aside id="assets">
+  <h3 data-i="library">مكتبة المجسمات</h3>
+  <input id="search" placeholder="البحث عن مجسم">
+  <div id="library"></div>
+ </aside>
+
+ <div id="viewport">
+
+  <canvas id="render"></canvas>
+  <video id="camera" autoplay muted playsinline hidden></video>
+  <canvas id="overlay"></canvas>
+
+  <div id="hud">
+   <span class="badge" id="tracking">● اللمس متاح</span>
+   <span class="badge" id="selection">—</span>
+   <span class="badge" id="gesture">—</span>
+  </div>
+
+  <div id="toast" hidden></div>
+
+  <div id="modebar">
+   <button data-mode="move" class="active" data-i="move">تحريك</button>
+   <button data-mode="rotate" data-i="rotate">تدوير</button>
+   <button data-mode="scale" data-i="scale">حجم</button>
+   <button data-mode="orbit" data-i="orbit">المشهد</button>
+   <button id="focus" data-i="focus">تركيز</button>
+   <button id="home">⌂</button>
+  </div>
+
+ </div>
+
+ <aside id="properties">
+
+  <section>
+   <h3 data-i="scene">عناصر المشهد</h3>
+   <label>
+    <input type="checkbox" id="multi">
+    <span data-i="multi">اختيار متعدد</span>
+   </label>
+   <div id="objects"></div>
+  </section>
+
+  <section>
+   <h3 data-i="transform">التحويلات</h3>
+
+   <small data-i="position">الموقع</small>
+   <div class="xyz" id="position"></div>
+
+   <small data-i="rotation">الدوران بالدرجات</small>
+   <div class="xyz" id="rotation"></div>
+
+   <small data-i="scale">الحجم</small>
+   <div class="xyz" id="scale"></div>
+
+   <label>
+    <input type="checkbox" id="uniform" checked>
+    <span data-i="uniform">حجم متناسب</span>
+   </label>
+  </section>
+
+  <section>
+   <h3 data-i="material">الخامات</h3>
+
+   <input type="color" id="color" value="#36b9cc">
+
+   <small data-i="metal">المعدنية</small>
+   <input id="metal" type="range" min="0" max="1" step=".05" value=".3">
+
+   <small data-i="rough">الخشونة</small>
+   <input id="rough" type="range" min=".03" max="1" step=".01" value=".35">
+  </section>
+
+  <section>
+   <div class="row">
+    <button id="duplicate" data-i="duplicate">نسخ</button>
+    <button id="delete" class="danger" data-i="delete">حذف</button>
+   </div>
+
+   <div class="row">
+    <button id="lock" data-i="lock">قفل / فتح</button>
+    <button id="visible" data-i="visible">إخفاء / إظهار</button>
+   </div>
+
+   <div class="row">
+    <button id="group" data-i="group">تجميع</button>
+    <button id="ungroup" data-i="ungroup">فك التجميع</button>
+   </div>
+
+   <div class="row">
+    <button id="restore" data-i="restore">استعادة الموقع</button>
+    <button id="arrange" data-i="arrange">ترتيب</button>
+   </div>
+  </section>
+
+  <section>
+   <h3 data-i="environment">بيئة العرض</h3>
+
+   <small data-i="light">شدة الإضاءة</small>
+   <input type="range" id="light" min=".1" max="6" step=".1" value="3">
+
+   <label>
+    <input type="checkbox" id="grid" checked>
+    <span data-i="grid">شبكة الإحداثيات</span>
+   </label>
+
+   <br><br>
+
+   <label>
+    <input type="checkbox" id="shadows" checked>
+    <span data-i="shadows">الظلال</span>
+   </label>
+  </section>
+
+ </aside>
+</main>
+
+<footer>
+ <span id="fps">WebGL</span>
+ <span id="stats">0</span>
+ <span id="saveState">—</span>
+</footer>
+
+<input id="file" type="file" multiple hidden
+ accept=".glb,.gltf,.bin,.png,.jpg,.jpeg,.webp">
+
+<dialog id="dialog">
+ <h3 id="dialogTitle"></h3>
+ <div id="dialogBody"></div>
+ <pre id="report"></pre>
+ <button id="closeDialog" data-i="close">إغلاق</button>
+</dialog>
+
+<script>
+window.addEventListener('error',e=>{
+ const el=document.getElementById('toast');
+ el.hidden=false;
+ el.textContent=e.message||'Application error';
+});
+
+window.addEventListener('unhandledrejection',e=>{
+ const el=document.getElementById('toast');
+ el.hidden=false;
+ el.textContent=String(e.reason?.message||e.reason);
+});
+</script>
+
+<script type="module" src="./studio.js"></script>
+
+</body>
+</html>
